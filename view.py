@@ -1,4 +1,4 @@
-import threading
+import threading, make_response
 
 import jwt
 from flask import Flask, jsonify, request, Response
@@ -38,7 +38,8 @@ def grafico():
 @app.route('/listar_usuario', methods=['GET'])
 def listar_usuario():
     cur = con.cursor()
-    token = request.headers.get('Authorization')
+    # token = request.headers.get('Authorization')
+    token = request.cookies.get("access_token")
     if not token:
         return jsonify({'mensagem': "Token de autenticação necessário"}), 401
     token = remover_bearer(token)
@@ -174,11 +175,18 @@ def login():
     if usuario:
         if check_password_hash(usuario[1], senha):
             token = gerar_token(id_usuario)
-            return jsonify({"message": "Usuário logado com sucesso!", 'token': token}), 200
+            resp = make_response(jsonify({'mensagem': "Logado com sucesso!"}), 200)
+            resp.set_cookie('acess_token', token,
+                            httponly=True,
+                            secure=False,
+                            samesite='Lax',
+                            path='/',
+                            max_age=3600)
+            # return jsonify({"message": "Usuário logado com sucesso!", 'token': token}), 200
         return jsonify({"error": "Dados Incorretos!"}), 400
     return jsonify({"error": "Dados Incorretos!"}), 400
 
-
+# ola tudo bem
 
 @app.route('/relatorio', methods=['GET'])
 def relatorio():
